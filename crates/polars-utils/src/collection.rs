@@ -37,10 +37,7 @@ impl<T, C: Collection<T>> CollectionWrap<T, C> {
     where
         F: for<'b> FnMut(&'b mut T),
     {
-        self.map_mut(|v| {
-            f(v);
-        })
-        .for_each(|_| ())
+        (0..self.len()).for_each(move |i| f(self.get_mut(i).unwrap()))
     }
 
     pub fn map_mut<'a, B, F>(&'a mut self, mut f: F) -> impl Iterator<Item = B>
