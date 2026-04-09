@@ -605,7 +605,7 @@ impl NodeInputs {
     }
 }
 
-pub fn aexpr_tree_traversal<'visitor, ArenaT, Edge>(
+pub fn aexpr_tree_traversal<ArenaT, Edge>(
     root_ae_node: Node,
     expr_arena: &mut ArenaT,
     visit_stack: &mut Vec<Node>,
@@ -627,7 +627,7 @@ impl GetNodeInputs<Node> for Arena<AExpr> {
     }
 }
 
-impl<'a> GetNodeInputs<Node> for &'a Arena<AExpr> {
+impl GetNodeInputs<Node> for &Arena<AExpr> {
     fn push_inputs_for_key<C>(&self, key: Node, container: &mut C)
     where
         C: Extend<Node>,
