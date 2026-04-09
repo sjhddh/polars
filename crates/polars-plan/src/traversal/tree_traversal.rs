@@ -33,7 +33,7 @@ pub fn tree_traversal<Key, Storage, Edge>(
     storage: &mut Storage,
     visit_stack: &mut Vec<Key>,
     edges: &mut Vec<Edge>,
-    visitor: &mut (dyn NodeVisitor<Key = Key, Storage = Storage, Edge = Edge>),
+    visitor: &mut dyn NodeVisitor<Key = Key, Storage = Storage, Edge = Edge>,
 ) -> PolarsResult<Edge>
 where
     Key: Clone,
@@ -42,7 +42,7 @@ where
     let root_edge_idx = edges.len();
     edges.push(visitor.default_edge());
 
-    tree_traversal_impl::<Key, Storage, Edge>(
+    let _: ControlFlow<_, _> = tree_traversal_impl::<Key, Storage, Edge>(
         root_key,
         root_edge_idx,
         storage,
@@ -62,7 +62,7 @@ pub fn tree_traversal_impl<Key, Storage, Edge>(
     storage: &mut Storage,
     visit_stack: &mut Vec<Key>,
     edges: &mut Vec<Edge>,
-    visitor: &mut (dyn NodeVisitor<Key = Key, Storage = Storage, Edge = Edge>),
+    visitor: &mut dyn NodeVisitor<Key = Key, Storage = Storage, Edge = Edge>,
 ) -> PolarsResult<ControlFlow<(), ()>>
 where
     Key: Clone,

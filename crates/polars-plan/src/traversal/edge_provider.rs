@@ -1,4 +1,3 @@
-use polars_utils::array::array_split;
 use polars_utils::collection::{Collection, CollectionWrap};
 
 pub trait NodeEdgesProvider<Edge> {

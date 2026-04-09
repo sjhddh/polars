@@ -334,6 +334,7 @@ fn is_length_preserving_ctx(expr_key: ExprNodeKey, ctx: &mut LowerExprContext) -
                     if !*length_preserving {
                         edges.outputs()[0] = ExprProjectionHeight::Unknown
                     } else {
+                        // Value from default_edge()
                         debug_assert!(edges.outputs()[0] == ExprProjectionHeight::Column)
                     }
 
@@ -352,10 +353,15 @@ fn is_length_preserving_ctx(expr_key: ExprNodeKey, ctx: &mut LowerExprContext) -
         ) -> polars_error::PolarsResult<ControlFlow<(), ()>> {
             let height =
                 aexpr_projection_height(storage.get(key), Some(&mut *edges.inputs())).unwrap();
-            self.cache
-                .insert(key, matches!(height, ExprProjectionHeight::Column));
+
+            let length_preserving = matches!(height, ExprProjectionHeight::Column);
+
+            self.cache.insert(key, length_preserving);
+
             edges.outputs()[0] = height;
 
+            // Still continue traversal back up the tree to insert the length-preserving bools into
+            // the cache hashmap.
             Ok(ControlFlow::Continue(()))
         }
     }
