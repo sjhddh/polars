@@ -358,8 +358,6 @@ fn is_length_preserving_ctx(expr_key: ExprNodeKey, ctx: &mut LowerExprContext) -
 
             edges.outputs()[0] = height;
 
-            // Still continue traversal back up the tree to insert the length-preserving bools into
-            // the cache hashmap.
             Ok(ControlFlow::Continue(()))
         }
     }
