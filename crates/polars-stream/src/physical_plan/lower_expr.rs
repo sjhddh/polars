@@ -1,4 +1,3 @@
-use std::marker::PhantomData;
 use std::ops::ControlFlow;
 use std::sync::Arc;
 
@@ -309,15 +308,14 @@ fn build_input_independent_node_with_ctx(
 }
 
 fn is_length_preserving_ctx(expr_key: ExprNodeKey, ctx: &mut LowerExprContext) -> bool {
-    struct CachedLengthPreservingVisitor<'a, 'arena> {
+    struct CachedLengthPreservingVisitor<'a> {
         cache: &'a mut PlHashMap<Node, bool>,
-        phantom: PhantomData<&'arena ()>,
     }
 
-    impl<'visitor, 'arena> NodeVisitor for CachedLengthPreservingVisitor<'visitor, 'arena> {
+    impl<'a> NodeVisitor for CachedLengthPreservingVisitor<'a> {
         type Edge = ExprProjectionHeight;
         type Key = Node;
-        type Storage = &'arena Arena<AExpr>;
+        type Storage = &'a Arena<AExpr>;
 
         fn default_edge(&mut self) -> Self::Edge {
             ExprProjectionHeight::Column
@@ -368,7 +366,6 @@ fn is_length_preserving_ctx(expr_key: ExprNodeKey, ctx: &mut LowerExprContext) -
 
     let mut visitor = CachedLengthPreservingVisitor {
         cache: &mut ctx.cache.is_length_preserving,
-        phantom: PhantomData,
     };
 
     let height = aexpr_tree_traversal(
