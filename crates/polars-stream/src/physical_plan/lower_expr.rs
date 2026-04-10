@@ -15,7 +15,7 @@ use polars_ops::frame::{JoinArgs, JoinType};
 use polars_ops::series::{RLE_LENGTH_COLUMN_NAME, RLE_VALUE_COLUMN_NAME};
 use polars_plan::plans::AExpr;
 use polars_plan::plans::expr_ir::{ExprIR, OutputName};
-use polars_plan::plans::projection_height::{ExprProjectionHeight, aexpr_projection_height};
+use polars_plan::plans::projection_height::{ExprHeightVisitor, ExprProjectionHeight};
 use polars_plan::prelude::*;
 use polars_plan::traversal::visitor::{NodeVisitor, SubtreeVisit};
 use polars_utils::arena::{Arena, Node};
@@ -309,6 +309,7 @@ fn build_input_independent_node_with_ctx(
 
 fn is_length_preserving_ctx(expr_key: ExprNodeKey, ctx: &mut LowerExprContext) -> bool {
     struct CachedLengthPreservingVisitor<'a> {
+        height_resolver: &'a mut ExprHeightVisitor<'a>,
         cache: &'a mut PlHashMap<Node, bool>,
     }
 
@@ -318,29 +319,28 @@ fn is_length_preserving_ctx(expr_key: ExprNodeKey, ctx: &mut LowerExprContext) -
         type Storage = &'a Arena<AExpr>;
 
         fn default_edge(&mut self) -> Self::Edge {
-            ExprProjectionHeight::Column
+            self.height_resolver.default_edge()
         }
 
         fn pre_visit(
             &mut self,
             key: Self::Key,
-            _storage: &mut Self::Storage,
+            storage: &mut Self::Storage,
             edges: &mut dyn polars_plan::traversal::edge_provider::NodeEdgesProvider<Self::Edge>,
         ) -> polars_error::PolarsResult<ControlFlow<(), SubtreeVisit>> {
-            Ok(ControlFlow::Continue({
-                if let Some(length_preserving) = self.cache.get(&key) {
-                    if !*length_preserving {
-                        edges.outputs()[0] = ExprProjectionHeight::Unknown
-                    } else {
-                        // Value from default_edge()
-                        debug_assert!(edges.outputs()[0] == ExprProjectionHeight::Column)
-                    }
+            use ControlFlow as CF;
 
-                    SubtreeVisit::Skip
+            if let Some(length_preserving) = self.cache.get(&key) {
+                edges.outputs()[0] = if *length_preserving {
+                    ExprProjectionHeight::Column
                 } else {
-                    SubtreeVisit::Visit
-                }
-            }))
+                    ExprProjectionHeight::Unknown
+                };
+
+                Ok(CF::Continue(SubtreeVisit::Skip))
+            } else {
+                self.height_resolver.pre_visit(key, storage, edges)
+            }
         }
 
         fn post_visit(
@@ -349,21 +349,19 @@ fn is_length_preserving_ctx(expr_key: ExprNodeKey, ctx: &mut LowerExprContext) -
             storage: &mut Self::Storage,
             edges: &mut dyn polars_plan::traversal::edge_provider::NodeEdgesProvider<Self::Edge>,
         ) -> polars_error::PolarsResult<ControlFlow<(), ()>> {
-            let height =
-                aexpr_projection_height(storage.get(key), Some(&mut *edges.inputs())).unwrap();
+            let control_flow = self.height_resolver.post_visit(key, storage, edges)?;
 
-            let length_preserving = matches!(height, ExprProjectionHeight::Column);
+            let length_preserving = matches!(edges.outputs()[0], ExprProjectionHeight::Column);
 
             self.cache.insert(key, length_preserving);
 
-            edges.outputs()[0] = height;
-
-            Ok(ControlFlow::Continue(()))
+            Ok(control_flow)
         }
     }
 
     let mut visitor = CachedLengthPreservingVisitor {
         cache: &mut ctx.cache.is_length_preserving,
+        height_resolver: &mut Default::default(),
     };
 
     let height = aexpr_tree_traversal(

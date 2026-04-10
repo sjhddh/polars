@@ -46,7 +46,7 @@ pub fn aexpr_projection_height_rec(
     stack: &mut ScratchVec<Node>,
     edges_stack: &mut ScratchVec<ExprProjectionHeight>,
 ) -> ExprProjectionHeight {
-    let mut visitor = ExprHeightResolver::default();
+    let mut visitor = ExprHeightVisitor::default();
 
     aexpr_tree_traversal(
         ae_node,
@@ -59,9 +59,9 @@ pub fn aexpr_projection_height_rec(
 }
 
 #[derive(Default)]
-struct ExprHeightResolver<'a>(PhantomData<&'a ()>);
+pub struct ExprHeightVisitor<'a>(PhantomData<&'a ()>);
 
-impl<'a> NodeVisitor for ExprHeightResolver<'a> {
+impl<'a> NodeVisitor for ExprHeightVisitor<'a> {
     type Key = Node;
     type Edge = ExprProjectionHeight;
     type Storage = &'a Arena<AExpr>;
