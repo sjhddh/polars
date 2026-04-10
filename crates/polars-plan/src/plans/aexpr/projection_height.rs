@@ -154,7 +154,7 @@ pub fn aexpr_projection_height(
                 // This is `get()` from the API
                 H::Scalar
             } else {
-                let indices_height = input_heights[1];
+                let indices_height = input_heights?[1];
 
                 match indices_height {
                     H::Column => H::Column,
@@ -175,6 +175,7 @@ pub fn aexpr_projection_height(
 
         #[cfg(feature = "dynamic_group_by")]
         Rolling { .. } => H::Column,
+
         Over { mapping, .. } => {
             if matches!(mapping, WindowMapping::Explode) {
                 H::Unknown
